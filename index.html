@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Snapchat</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0; padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            background-color: #ffffff;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        /* Full Screen Trigger Button Overlay */
+        #fs-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #ffffff;
+            z-index: 999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fs-btn {
+            padding: 15px 30px;
+            background: #00a9e0;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* --- Login Page Styles --- */
+        #login-page {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: env(safe-area-inset-top) 30px 20px 30px;
+        }
+
+        .logo { width: 70px; margin: 40px auto 10px; display: block; }
+        h2 { font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 40px; color: #16191c; }
+        
+        .input-group { text-align: left; margin-bottom: 25px; }
+        .label { color: #00a9e0; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-bottom: 8px; display: block; letter-spacing: 0.5px; }
+        
+        input[type="text"], input[type="password"], input[type="tel"] {
+            width: 100%; padding: 15px; border: 1px solid #e8e8e8; border-radius: 8px;
+            font-size: 16px; outline: none; background-color: #f7f7f7;
+        }
+        input:focus { border: 1px solid #00a9e0; }
+
+        .phone-link { color: #00a9e0; text-decoration: none; font-size: 13px; font-weight: 600; margin-top: -15px; margin-bottom: 25px; display: block; }
+
+        .login-btn, .continue-btn {
+            width: 100%; padding: 16px; background-color: #afb8c1; color: white;
+            border: none; border-radius: 100px; font-size: 18px; font-weight: bold;
+            cursor: not-allowed; transition: 0.3s;
+        }
+        .login-btn.active, .continue-btn.active { background-color: #00a9e0; cursor: pointer; }
+
+        .footer { margin-top: auto; padding: 20px 0; text-align: center; font-size: 13px; color: #65676b; }
+
+        /* --- Verify Page Styles --- */
+        #verify-page {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: env(safe-area-inset-top) 25px 20px 25px;
+        }
+
+        .header { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 40px; margin-top: 10px; }
+        .back-arrow { position: absolute; left: 0; font-size: 24px; color: #5bc0de; cursor: pointer; }
+        
+        .instruction { color: #666; text-align: center; font-size: 15px; margin-bottom: 20px; line-height: 1.5; }
+        
+        .verify-input-label { font-size: 11px; color: #bbb; font-weight: bold; margin-bottom: 5px; display: block; }
+        .verify-input { border: none !important; border-bottom: 1.5px solid #333 !important; border-radius: 0 !important; background: transparent !important; font-size: 24px !important; letter-spacing: 2px; }
+
+        .toggle-container { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: 16px; }
+        
+        .switch { position: relative; width: 48px; height: 28px; }
+        .switch input { display: none; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #e0e0e0; transition: .3s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: #6ed3a6; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Loader Overlay */
+        #loader {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9);
+            z-index: 1000; justify-content: center; align-items: center;
+        }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #00a9e0; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="fs-overlay">
+        <button class="fs-btn" onclick="enableFullScreen()">View in Full Screen</button>
+    </div>
+
+    <div id="loader"><div class="spinner"></div></div>
+
+    <div id="login-page">
+        <img src="https://upload.wikimedia.org/wikipedia/en/thumb/c/c4/Snapchat_logo.svg/600px-Snapchat_logo.svg.png" alt="Logo" class="logo">
+        <h2>Log In</h2>
+        <div class="input-group">
+            <span class="label">Username or Email</span>
+            <input type="text" id="user" autocomplete="off" spellcheck="false">
+        </div>
+        <a href="#" class="phone-link">Use phone number instead</a>
+        <div class="input-group">
+            <span class="label">Password</span>
+            <input type="password" id="pass">
+        </div>
+        <button id="loginBtn" class="login-btn">Log In</button>
+        <div class="footer">
+            <label><input type="checkbox" checked> Save Login Info on your device</label>
+        </div>
+    </div>
+
+    <div id="verify-page">
+        <div class="header">
+            <span class="back-arrow" onclick="goBack()">&#10094;</span>
+            <h2 style="margin-bottom:0; font-size: 20px;">Verify Device</h2>
+        </div>
+        <p class="instruction">Please enter the code generated by your authentication app to verify your identity.</p>
+        <a href="#" class="phone-link" style="text-align:center; margin-top:0;">Send me a text instead</a>
+        <div class="input-group">
+            <span class="verify-input-label">CODE</span>
+            <input type="tel" id="otp" class="verify-input" maxlength="6">
+        </div>
+        <div class="toggle-container">
+            <span>Remember this device</span>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+        </div>
+        <div style="margin-top: auto; padding-bottom: 30px;">
+            <button id="verifyBtn" class="continue-btn">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        // Full Screen Logic
+        function enableFullScreen() {
+            let docEl = document.documentElement;
+            if (docEl.requestFullscreen) {
+                docEl.requestFullscreen();
+            } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+            } else if (docEl.msRequestFullscreen) {
+                docEl.msRequestFullscreen();
+            }
+            // Hide the overlay button once clicked
+            document.getElementById('fs-overlay').style.display = 'none';
+        }
+
+        const loginBtn = document.getElementById('loginBtn');
+        const user = document.getElementById('user');
+        const pass = document.getElementById('pass');
+        const loader = document.getElementById('loader');
+        const loginPage = document.getElementById('login-page');
+        const verifyPage = document.getElementById('verify-page');
+
+        // Input Validation
+        [user, pass].forEach(item => {
+            item.addEventListener('input', () => {
+                if(user.value.trim().length >= 3 && pass.value.trim().length >= 4) {
+                    loginBtn.classList.add('active');
+                } else {
+                    loginBtn.classList.remove('active');
+                }
+            });
+        });
+
+        // Switch Logic
+        loginBtn.onclick = () => {
+            if(loginBtn.classList.contains('active')) {
+                loader.style.display = 'flex';
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    loginPage.style.display = 'none';
+                    verifyPage.style.display = 'flex';
+                }, 1200);
+            }
+        };
+
+        const otpInput = document.getElementById('otp');
+        const verifyBtn = document.getElementById('verifyBtn');
+        otpInput.addEventListener('input', () => {
+            if(otpInput.value.length >= 4) {
+                verifyBtn.classList.add('active');
+            } else {
+                verifyBtn.classList.remove('active');
+            }
+        });
+
+        function goBack() {
+            verifyPage.style.display = 'none';
+            loginPage.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
+
